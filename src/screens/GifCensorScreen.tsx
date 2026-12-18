@@ -1,10 +1,9 @@
 import {useCallback, useEffect, useRef, useState, type PointerEvent} from 'react';
 import {readFile} from '@tauri-apps/plugin-fs';
-import {faXmark} from '@fortawesome/free-solid-svg-icons';
+import {faArrowRotateLeft, faEyeSlash, faTrash, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {useTranslation} from 'react-i18next';
 import {useAppSettings} from '@/providers/SettingsProvider';
-import {ActionBar} from '@/components/ActionBar';
 import {DropZone} from '@/components/DropZone';
 import {TooltipText} from '@/components/TooltipText';
 import {formatBytes} from '@/lib/format';
@@ -62,7 +61,7 @@ type PixelatedPreviewProps = {
   currentFrame: number;
 };
 
-function PixelatedPreview({image, rect, pixelSize, currentFrame}: PixelatedPreviewProps) {
+function PixelatedPreview({image, rect, pixelSize, currentFrame}: Readonly<PixelatedPreviewProps>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -522,7 +521,7 @@ export function GifCensorScreen() {
         </div>
 
         <StickyActionBar className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm text-zinc-400">
+          <div className="text-sm text-zinc-400 whitespace-pre-line">
             {rectangles.length > 0 ? t('regionCount', {count: rectangles.length}) : t('drawHint')}
           </div>
           <div className="flex items-center gap-2">
@@ -535,9 +534,11 @@ export function GifCensorScreen() {
                 setError(null);
               }}
               disabled={rectangles.length === 0 || status === 'running'}
-              className="rounded-lg border border-zinc-700 px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label={t('removeLast')}
+              title={t('removeLast')}
+              className="grid h-9 w-9 place-items-center rounded-lg border border-zinc-700 text-zinc-300 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {t('removeLast')}
+              <FontAwesomeIcon icon={faArrowRotateLeft} aria-hidden="true" className="h-4 w-4"/>
             </button>
             <button
               type="button"
@@ -548,17 +549,22 @@ export function GifCensorScreen() {
                 setError(null);
               }}
               disabled={rectangles.length === 0 || status === 'running'}
-              className="rounded-lg border border-zinc-700 px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label={t('clear')}
+              title={t('clear')}
+              className="grid h-9 w-9 place-items-center rounded-lg border border-zinc-700 text-zinc-300 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {t('clear')}
+              <FontAwesomeIcon icon={faTrash} aria-hidden="true" className="h-4 w-4"/>
             </button>
             <button
               type="button"
               onClick={() => void censor()}
               disabled={rectangles.length === 0 || status === 'running' || !hasGifDimensions}
-              className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label={status === 'running' ? `${t('running')} · ${progress}%` : t('apply')}
+              title={status === 'running' ? `${t('running')} · ${progress}%` : t('apply')}
+              className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40 text-white!"
             >
-              {status === 'running' ? `${t('running')} · ${progress}%` : t('apply')}
+              <FontAwesomeIcon icon={faEyeSlash} aria-hidden="true" className="h-4 w-4"/>
+              <span>{status === 'running' ? `${t('running')} · ${progress}%` : t('apply')}</span>
             </button>
           </div>
         </StickyActionBar>
@@ -572,7 +578,7 @@ export function GifCensorScreen() {
 
         {status === 'completed' && outputPath && <p className="mt-3 break-all rounded-lg border border-emerald-900/50 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-300">{t('saved')}: {outputPath}</p>}
       </section> : <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 sm:p-5">
-        <div className="flex min-h-56 items-center justify-center rounded-xl border border-dashed border-zinc-800 text-sm text-zinc-500">
+        <div className="flex min-h-56 items-center justify-center rounded-xl border border-dashed border-zinc-800 text-sm text-zinc-500 whitespace-pre-line">
           {t('drawHint')}
         </div>
       </section>}

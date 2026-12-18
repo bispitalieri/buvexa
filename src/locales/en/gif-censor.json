@@ -24,7 +24,7 @@
   "frameDelay": "Frame delay",
   "frameDelayValue": "{{milliseconds}} ms",
   "gifSize": "GIF size",
-  "drawHint": "Drag on the GIF to add a hiding area. You can draw multiple areas.",
+  "drawHint": "Drag on the GIF to add a hiding area.\n You can draw multiple areas.",
   "regionCount": "{{count}} hiding areas",
   "removeRegion": "Remove area {{index}}",
   "removeLast": "Undo last area",

@@ -24,7 +24,7 @@
   "frameDelay": "Durée de l'image",
   "frameDelayValue": "{{milliseconds}} ms",
   "gifSize": "Taille du GIF",
-  "drawHint": "Faites glisser sur le GIF pour ajouter une zone à masquer. Vous pouvez en dessiner plusieurs.",
+  "drawHint": "Faites glisser sur le GIF pour ajouter une zone à masquer.\n Vous pouvez en dessiner plusieurs.",
   "regionCount": "{{count}} zones à masquer",
   "removeRegion": "Supprimer la zone {{index}}",
   "removeLast": "Annuler la dernière zone",

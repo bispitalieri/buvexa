@@ -24,7 +24,7 @@
   "frameDelay": "Bilddauer",
   "frameDelayValue": "{{milliseconds}} ms",
   "gifSize": "GIF-Größe",
-  "drawHint": "Ziehen Sie auf dem GIF, um einen Bereich hinzuzufügen. Sie können mehrere Bereiche zeichnen.",
+  "drawHint": "Ziehen Sie auf dem GIF, um einen Bereich hinzuzufügen.\n Sie können mehrere Bereiche zeichnen.",
   "regionCount": "{{count}} Bereiche zum Ausblenden",
   "removeRegion": "Bereich {{index}} entfernen",
   "removeLast": "Letzten Bereich rückgängig machen",

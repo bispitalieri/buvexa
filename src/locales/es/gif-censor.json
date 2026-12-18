@@ -24,7 +24,7 @@
   "frameDelay": "Duración del fotograma",
   "frameDelayValue": "{{milliseconds}} ms",
   "gifSize": "Tamaño del GIF",
-  "drawHint": "Arrastra sobre el GIF para añadir un área que ocultar. Puedes dibujar varias.",
+  "drawHint": "Arrastra sobre el GIF para añadir un área que ocultar.\n Puedes dibujar varias.",
   "regionCount": "{{count}} áreas para ocultar",
   "removeRegion": "Eliminar área {{index}}",
   "removeLast": "Deshacer última área",

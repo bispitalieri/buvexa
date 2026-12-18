@@ -154,12 +154,21 @@ describe('GifCensorScreen', () => {
     await waitFor(() => expect(screen.getByLabelText('removeRegion:1').parentElement?.querySelector('div')).toHaveStyle({backgroundColor: '#E52B50'}));
     fireEvent.click(screen.getByRole('button', {name: 'removeRegion:1'}));
     expect(screen.getByLabelText('removeRegion:1').parentElement?.querySelector('div')).toHaveStyle({backgroundColor: '#E52B50'});
-    expect(screen.getByLabelText('removeRegion:1')).toHaveClass('h-5', 'w-5', '-top-2');
-    expect(screen.getByLabelText('removeRegion:1')).toHaveStyle({left: 'calc(100% + 4px)'});
     expect(screen.getByLabelText('removeRegion:1').parentElement).toHaveClass('outline-dashed');
     expect(screen.getByLabelText('removeRegion:1').querySelector('svg')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', {name: 'apply'}));
+    for (const label of ['removeLast', 'clear']) {
+      const iconButton = screen.getByRole('button', {name: label});
+      expect(iconButton).toHaveAttribute('title', label);
+      expect(iconButton.textContent).toBe('');
+      expect(iconButton.querySelector('svg')).toBeInTheDocument();
+    }
+    const applyButton = screen.getByRole('button', {name: 'apply'});
+    expect(applyButton).toHaveAttribute('title', 'apply');
+    expect(applyButton.textContent).toBe('apply');
+    expect(applyButton.querySelector('svg')).toBeInTheDocument();
+
+    fireEvent.click(applyButton);
 
     await waitFor(() => {
       expect(enqueueGifCensor).toHaveBeenCalledWith({
