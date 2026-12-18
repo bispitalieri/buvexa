@@ -1,6 +1,7 @@
 pub(crate) mod compression;
 pub(crate) mod conversion;
 pub(crate) mod crop;
+pub(crate) mod gif_censor;
 pub(crate) mod slideshow;
 pub(crate) mod combine_videos;
 pub(crate) mod combine_pdfs;

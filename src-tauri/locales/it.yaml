@@ -17,6 +17,7 @@ app:
     convert: "Converti"
     compress: "Comprimi"
     crop: "Ritaglia"
+    gif_censor: "Sfoca e censura una GIF"
     combine_videos: "Unisci Video"
     slideshow: "Slideshow"
     app_icon: "Icona App"
@@ -86,6 +87,19 @@ crop:
   zero_dimensions: "L'area di ritaglio deve avere dimensioni maggiori di zero"
   invalid_coordinates: "Le coordinate di ritaglio non sono valide"
   images_only: "Il ritaglio è disponibile solo per le immagini"
+
+gif_censor:
+  gif_only: "Scegli un file GIF animato"
+  no_regions: "Disegna almeno un'area da nascondere"
+  too_many_regions: "Puoi disegnare al massimo %{count} aree"
+  invalid_mode: "Scegli sfocatura, pixel o barra piena"
+  invalid_blur_radius: "Il raggio di sfocatura deve essere compreso tra 1 e 30"
+  invalid_pixel_size: "La dimensione dei pixel deve essere compresa tra 2 e 64"
+  invalid_solid_color: "Scegli un colore pieno valido"
+  invalid_region: "Un'area selezionata è fuori dalla GIF o ha dimensioni non valide"
+  image_read_failed: "Impossibile leggere le dimensioni della GIF: %{error}"
+  dimensions_invalid: "Le dimensioni della GIF non sono valide o superano il limite supportato"
+  empty_output: "ImageMagick ha prodotto una GIF vuota"
 
 download:
   no_urls: "Incolla almeno un link video"

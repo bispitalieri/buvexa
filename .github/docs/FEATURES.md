@@ -35,6 +35,7 @@ The quality control uses five values from 30 to 70. Compression may re-encode me
 ## Image tools
 
 - **Crop:** accepts recognized image formats and saves the selected crop as a new image.
+- **Blur and censor GIF:** accepts animated GIFs; draw and remove multiple areas, adjust blur radius or pixel size, and choose a solid-bar color. Preview playback can be paused or restarted, with frame count, current frame, delay, and source size shown.
 - **Remove background:** accepts JPG, JPEG, PNG, and WebP; saves a transparent PNG. The BiRefNet Lite 512 model is downloaded on first use and runs locally on the CPU. The image is not uploaded.
 - **Vectorize:** accepts PNG, JPG/JPEG, GIF, BMP, TIFF/TIF, and WebP; writes SVG with traced paths. Styles are logo, photo, and black-and-white.
 - **Create app icons:** accepts SVG, PNG, JPG/JPEG, and WebP. Raster images must be square and at least 512 × 512 pixels. Generates icon assets for Windows, macOS, iOS, Android, and web projects.

@@ -57,6 +57,29 @@ pub struct CropRequest {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct GifCensorRect {
+  pub x: u32,
+  pub y: u32,
+  pub width: u32,
+  pub height: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GifCensorRequest {
+  pub input_path: String,
+  pub output_path: String,
+  pub mode: String,
+  pub blur_radius: u8,
+  pub pixel_size: u8,
+  pub solid_color: String,
+  pub rectangles: Vec<GifCensorRect>,
+  #[serde(default = "default_true")]
+  pub auto_rename_outputs: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SaveBackgroundPngRequest {
   pub output_path: String,
   pub png_base64: String,

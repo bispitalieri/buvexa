@@ -3,6 +3,7 @@ import {Route, Routes, Navigate, useLocation, useNavigate} from 'react-router-do
 import {ConvertScreen} from '@/screens/convert/ConvertScreen.tsx';
 import {CompressScreen} from '@/screens/compress';
 import {CropScreen} from './screens/CropScreen';
+import {GifCensorScreen} from './screens/GifCensorScreen';
 import {SlideshowScreen} from './screens/SlideshowScreen';
 import {CombineVideosScreen} from './screens/CombineVideosScreen';
 import {CombinePdfsScreen} from './screens/CombinePdfsScreen';
@@ -29,6 +30,7 @@ const appRoutes = [
   {path: '/convert', titleKey: 'convertTitle', element: <ConvertScreen/>},
   {path: '/compress', titleKey: 'compressTitle', element: <CompressScreen/>},
   {path: '/crop', titleKey: 'cropTitle', element: <CropScreen/>},
+  {path: '/gif-censor', titleKey: 'gifCensorTitle', element: <GifCensorScreen/>},
   {path: '/remove-background', titleKey: 'removeBackgroundTitle', element: <RemoveBackgroundScreen/>},
   {path: '/vectorize', titleKey: 'vectorizeTitle', element: <VectorizeScreen/>},
   {path: '/slideshow', titleKey: 'slideshowTitle', element: <SlideshowScreen/>},

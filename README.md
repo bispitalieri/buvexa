@@ -90,7 +90,7 @@ The screenshots below show the current app: the main conversion workspace and PD
     </td>
     <td width="50%" valign="top">
       <h3>Image tools</h3>
-      <p>Crop images, remove backgrounds from JPG/PNG/WebP images, trace raster artwork into SVG paths, and generate icon packages for Windows, macOS, iOS, Android, and web projects.</p>
+      <p>Crop images, blur or censor selected areas across every frame of animated GIFs, remove backgrounds from JPG/PNG/WebP images, trace raster artwork into SVG paths, and generate icon packages for Windows, macOS, iOS, Android, and web projects.</p>
     </td>
   </tr>
   <tr>

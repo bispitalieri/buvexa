@@ -57,7 +57,7 @@ The license dialog uses the static, target-aware catalog at `src-tauri/binaries/
 
 - The React/TypeScript interface exposes each tool as a screen and calls the Rust backend through Tauri commands.
 - Rust validates file paths and requests, then runs queued jobs and emits progress events to the UI.
-- FFmpeg handles audio/video operations and common raster conversions; ImageMagick handles image conversions and cropping; Poppler renders PDF page previews. Rust libraries implement PDF editing, image-to-PDF generation, vector tracing, and icon asset generation.
+- FFmpeg handles audio/video operations and common raster conversions; ImageMagick handles image conversions, cropping, and animated GIF censoring; Poppler renders PDF page previews. Rust libraries implement PDF editing, image-to-PDF generation, vector tracing, and icon asset generation.
 - Background removal runs in the frontend using ONNX Runtime WebAssembly. It fetches the pinned BiRefNet Lite model on first use, then performs inference locally on the CPU.
 
 For code changes, follow the repository's [contribution guide](../CONTRIBUTING.md). The CI workflow runs `npm ci` and `npm run build`; Rust changes should also be checked with:

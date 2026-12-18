@@ -87,6 +87,19 @@ export type CropRequest = {
   autoRenameOutputs: boolean;
 };
 
+export type GifCensorMode = 'blur' | 'pixel' | 'solid';
+export type GifCensorRect = {x: number; y: number; width: number; height: number};
+export type GifCensorRequest = {
+  inputPath: string;
+  outputPath: string;
+  mode: GifCensorMode;
+  blurRadius: number;
+  pixelSize: number;
+  solidColor: string;
+  rectangles: GifCensorRect[];
+  autoRenameOutputs: boolean;
+};
+
 export type SaveBackgroundPngRequest = {
   outputPath: string;
   pngBase64: string;
@@ -210,6 +223,9 @@ export const enqueueConversion = (request: ConversionRequest) => invoke<string>(
 export const enqueueCompression = (request: CompressionRequest) => invoke<string>('enqueue_compression', {request});
 
 export const enqueueCrop = (request: CropRequest) => invoke<string>('enqueue_crop', {request});
+
+export const enqueueGifCensor = (request: GifCensorRequest) =>
+  invoke<string>('enqueue_gif_censor', {request});
 
 export const enqueueVectorize = (request: VectorizeRequest) => invoke<string>('enqueue_vectorize', {request});
 

@@ -57,7 +57,7 @@ La finestra delle licenze usa il catalogo statico e specifico per piattaforma in
 
 - L’interfaccia React/TypeScript espone ogni strumento in una schermata e invoca il backend Rust tramite i comandi Tauri.
 - Rust convalida percorsi e richieste, quindi esegue le attività in coda e invia eventi di avanzamento all’interfaccia.
-- FFmpeg gestisce operazioni audio/video e conversioni raster comuni; ImageMagick gestisce conversioni e ritagli delle immagini; Poppler genera anteprime delle pagine PDF. Librerie Rust si occupano di modifica PDF, creazione di PDF da immagini, tracciatura vettoriale e generazione di risorse icona.
+- FFmpeg gestisce operazioni audio/video e conversioni raster comuni; ImageMagick gestisce conversioni, ritagli e censura delle GIF animate; Poppler genera anteprime delle pagine PDF. Librerie Rust si occupano di modifica PDF, creazione di PDF da immagini, tracciatura vettoriale e generazione di risorse icona.
 - La rimozione dello sfondo gira nel frontend con ONNX Runtime WebAssembly. Al primo utilizzo scarica il modello BiRefNet Lite fissato a una revisione; l’inferenza viene poi eseguita localmente sulla CPU.
 
 Per contribuire al codice, segui la [guida per contribuire](../CONTRIBUTING.md). Il workflow CI esegue `npm ci` e `npm run build`; per le modifiche Rust, esegui anche:

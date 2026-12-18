@@ -1,5 +1,5 @@
 use crate::{
-  models::CropRequest,
+  models::{CropRequest, GifCensorRequest},
   tools::{append_stderr_tail, tool_command},
 };
 use std::{
@@ -11,6 +11,103 @@ use tauri_plugin_shell::process::CommandEvent;
 use uuid::Uuid;
 
 const MAX_SVG_INPUT_BYTES: u64 = 32 * 1024 * 1024;
+pub(crate) async fn run_gif_censor_image_magick(
+  app: &tauri::AppHandle,
+  input: &Path,
+  output: &Path,
+  request: &GifCensorRequest,
+) -> Result<(), String> {
+  let parent = output
+    .parent()
+    .ok_or_else(|| crate::t!("paths.invalid_output"))?;
+  let temporary = parent.join(format!(".buvexa-{}.gif", Uuid::new_v4()));
+  let args = gif_censor_args(input, &temporary, request);
+  let result = async {
+    if !try_run_magick(app, args).await? {
+      return Err(crate::t!("images.no_converter"));
+    }
+    let metadata = std::fs::metadata(&temporary)
+      .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
+    if !metadata.is_file() || metadata.len() == 0 {
+      return Err(crate::t!(
+        "images.convert_failed",
+        diagnostics = crate::t!("gif_censor.empty_output")
+      ));
+    }
+    let mut output_created = false;
+    let copy_result = (|| {
+      let mut source = std::fs::File::open(&temporary)
+        .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
+      let mut destination = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(output)
+        .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
+      output_created = true;
+      std::io::copy(&mut source, &mut destination)
+        .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
+      destination
+        .sync_all()
+        .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))
+    })();
+    if copy_result.is_err() && output_created {
+      let _ = std::fs::remove_file(output);
+    }
+    copy_result
+  }
+  .await;
+  let _ = std::fs::remove_file(temporary);
+  result
+}
+
+fn gif_censor_args(input: &Path, output: &Path, request: &GifCensorRequest) -> Vec<String> {
+  let mut args = vec![
+    input.to_string_lossy().into_owned(),
+    "-coalesce".into(),
+    "+repage".into(),
+  ];
+  for rect in &request.rectangles {
+    let geometry = format!("{}x{}+{}+{}", rect.width, rect.height, rect.x, rect.y);
+    match request.mode.as_str() {
+      "blur" => args.extend([
+        "-region".into(),
+        geometry,
+        "-blur".into(),
+        format!("0x{}", request.blur_radius),
+        "+region".into(),
+      ]),
+      "pixel" => {
+        let pixel_size = u32::from(request.pixel_size);
+        let pixel_width = rect.width.div_ceil(pixel_size);
+        let pixel_height = rect.height.div_ceil(pixel_size);
+        args.extend([
+          "-region".into(),
+          geometry,
+          "-scale".into(),
+          format!("{pixel_width}x{pixel_height}!"),
+          "-scale".into(),
+          format!("{}x{}!", rect.width, rect.height),
+          "+region".into(),
+        ]);
+      }
+      "solid" => {
+        let right = rect.x + rect.width - 1;
+        let bottom = rect.y + rect.height - 1;
+        args.extend([
+          "-fill".into(),
+          request.solid_color.clone(),
+          "-stroke".into(),
+          "none".into(),
+          "-draw".into(),
+          format!("rectangle {},{} {},{}", rect.x, rect.y, right, bottom),
+        ]);
+      }
+      _ => {}
+    }
+  }
+  args.push(output.to_string_lossy().into_owned());
+  args
+}
 
 pub(crate) fn save_background_png(output: &Path, bytes: &[u8]) -> Result<(), String> {
   let png_signature = b"\x89PNG\r\n\x1a\n";
@@ -320,10 +417,68 @@ fn svg_input_too_large_error() -> String {
 #[cfg(test)]
 mod tests {
   use super::{
-    image_magick_conversion_args, rasterize_svg_for_ico, write_ico_from_png,
+    gif_censor_args, image_magick_conversion_args, rasterize_svg_for_ico, write_ico_from_png,
   };
-  use std::fs;
+  use std::{fs, path::Path};
   use tempfile::TempDir;
+
+  #[test]
+  fn gif_censor_args_apply_every_region_and_keep_animation_coalesced() {
+    let request = crate::models::GifCensorRequest {
+      input_path: "input.gif".into(),
+      output_path: "output.gif".into(),
+      mode: "blur".into(),
+      blur_radius: 17,
+      pixel_size: 12,
+      solid_color: "#000000".into(),
+      rectangles: vec![
+        crate::models::GifCensorRect { x: 2, y: 3, width: 20, height: 10 },
+        crate::models::GifCensorRect { x: 40, y: 50, width: 8, height: 9 },
+      ],
+      auto_rename_outputs: true,
+    };
+
+    let args = gif_censor_args(
+      Path::new(&request.input_path),
+      Path::new(&request.output_path),
+      &request,
+    );
+
+    assert_eq!(&args[..3], ["input.gif", "-coalesce", "+repage"]);
+    assert!(args.windows(2).any(|pair| pair == ["-region", "20x10+2+3"]));
+    assert!(args.windows(2).any(|pair| pair == ["-region", "8x9+40+50"]));
+    assert_eq!(args.iter().filter(|arg| *arg == "-blur").count(), 2);
+    assert!(args.windows(2).any(|pair| pair == ["-blur", "0x17"]));
+    assert_eq!(args.last().map(String::as_str), Some("output.gif"));
+  }
+
+  #[test]
+  fn gif_censor_args_encode_pixel_and_solid_regions() {
+    let mut request = crate::models::GifCensorRequest {
+      input_path: "input.gif".into(),
+      output_path: "output.gif".into(),
+      mode: "pixel".into(),
+      blur_radius: 12,
+      pixel_size: 6,
+      solid_color: "#000000".into(),
+      rectangles: vec![crate::models::GifCensorRect {
+        x: 1,
+        y: 2,
+        width: 25,
+        height: 13,
+      }],
+      auto_rename_outputs: true,
+    };
+    let args = gif_censor_args(Path::new("input.gif"), Path::new("output.gif"), &request);
+    assert!(args.windows(2).any(|pair| pair == ["-scale", "5x3!"]));
+    assert!(args.windows(2).any(|pair| pair == ["-scale", "25x13!"]));
+
+    request.mode = "solid".into();
+    request.solid_color = "#E52B50".into();
+    let args = gif_censor_args(Path::new("input.gif"), Path::new("output.gif"), &request);
+    assert!(args.windows(2).any(|pair| pair == ["-draw", "rectangle 1,2 25,14"]));
+    assert!(args.windows(2).any(|pair| pair == ["-fill", "#E52B50"]));
+  }
 
   #[test]
   fn ico_conversion_limits_dimensions_to_icon_maximum() {

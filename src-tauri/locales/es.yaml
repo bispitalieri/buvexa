@@ -17,6 +17,7 @@ app:
     convert: "Convertir"
     compress: "Comprimir"
     crop: "Recortar"
+    gif_censor: "Difuminar y censurar GIF"
     combine_videos: "Combinar vídeos"
     slideshow: "Presentación"
     app_icon: "Iconos de aplicación"
@@ -85,6 +86,19 @@ crop:
   zero_dimensions: "El área de recorte debe tener dimensiones mayores que cero"
   invalid_coordinates: "Las coordenadas del recorte no son válidas"
   images_only: "El recorte solo está disponible para imágenes"
+
+gif_censor:
+  gif_only: "Selecciona un archivo GIF animado"
+  no_regions: "Dibuja al menos un área para ocultar"
+  too_many_regions: "Puedes dibujar como máximo %{count} áreas"
+  invalid_mode: "Elige desenfoque, píxeles o una barra sólida"
+  invalid_blur_radius: "El radio de desenfoque debe estar entre 1 y 30"
+  invalid_pixel_size: "El tamaño de píxel debe estar entre 2 y 64"
+  invalid_solid_color: "Elige un color sólido válido"
+  invalid_region: "Un área seleccionada está fuera del GIF o tiene dimensiones no válidas"
+  image_read_failed: "No se pueden leer las dimensiones del GIF: %{error}"
+  dimensions_invalid: "Las dimensiones del GIF no son válidas o superan el límite admitido"
+  empty_output: "ImageMagick ha generado un GIF vacío"
 
 download:
   no_urls: "Pega al menos un enlace de vídeo"

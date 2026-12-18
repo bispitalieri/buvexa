@@ -89,7 +89,7 @@ Gli screenshot qui sotto mostrano l’app attuale: l’area di conversione princ
     </td>
     <td width="50%" valign="top">
       <h3>Strumenti per immagini</h3>
-      <p>Ritaglia immagini, rimuovi lo sfondo da immagini JPG/PNG/WebP, traccia immagini raster creando tracciati SVG e genera pacchetti di icone per Windows, macOS, iOS, Android e progetti web.</p>
+      <p>Ritaglia immagini, sfoca o censura aree selezionate in ogni fotogramma delle GIF animate, rimuovi lo sfondo da immagini JPG/PNG/WebP, traccia immagini raster creando tracciati SVG e genera pacchetti di icone per Windows, macOS, iOS, Android e progetti web.</p>
     </td>
   </tr>
   <tr>

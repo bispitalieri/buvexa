@@ -17,6 +17,7 @@ app:
     convert: "Convert"
     compress: "Compress"
     crop: "Crop"
+    gif_censor: "Blur and censor GIF"
     combine_videos: "Combine Videos"
     slideshow: "Slideshow"
     app_icon: "App Icon"
@@ -86,6 +87,19 @@ crop:
   zero_dimensions: "Crop area must have dimensions greater than zero"
   invalid_coordinates: "Crop coordinates are invalid"
   images_only: "Cropping is available only for images"
+
+gif_censor:
+  gif_only: "Choose an animated GIF file"
+  no_regions: "Draw at least one area to hide"
+  too_many_regions: "You can draw at most %{count} areas"
+  invalid_mode: "Choose blur, pixelation, or a solid bar"
+  invalid_blur_radius: "Blur radius must be between 1 and 30"
+  invalid_pixel_size: "Pixel size must be between 2 and 64"
+  invalid_solid_color: "Choose a valid solid color"
+  invalid_region: "A selected area is outside the GIF or has invalid dimensions"
+  image_read_failed: "Cannot read GIF dimensions: %{error}"
+  dimensions_invalid: "GIF dimensions are invalid or exceed the supported limit"
+  empty_output: "ImageMagick produced an empty GIF"
 
 download:
   no_urls: "Paste at least one video link"

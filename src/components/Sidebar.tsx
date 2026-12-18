@@ -12,6 +12,7 @@ import {
   faCropSimple,
   faDownload,
   faEraser,
+  faEyeSlash,
   faGear,
   faIcons,
   faImage,
@@ -39,6 +40,7 @@ type SidebarLabel =
   | 'convert'
   | 'compress'
   | 'crop'
+  | 'gifCensor'
   | 'combineVideos'
   | 'slideshow'
   | 'appIcon'
@@ -63,6 +65,7 @@ const mediaLinks: SidebarLink[] = [
   {path: '/convert', label: 'convert', icon: faArrowRightArrowLeft, iconColor: 'text-sky-400'},
   {path: '/compress', label: 'compress', icon: faCompressAlt, iconColor: 'text-amber-400'},
   {path: '/crop', label: 'crop', icon: faCropSimple, iconColor: 'text-orange-400'},
+  {path: '/gif-censor', label: 'gifCensor', icon: faEyeSlash, iconColor: 'text-rose-400'},
   {path: '/combine-videos', label: 'combineVideos', icon: faLayerGroup, iconColor: 'text-fuchsia-400'},
   {path: '/slideshow', label: 'slideshow', icon: faImages, iconColor: 'text-pink-400'},
   {path: '/app-icon', label: 'appIcon', icon: faIcons, iconColor: 'text-violet-400'},

@@ -17,6 +17,7 @@ app:
     convert: "Konvertieren"
     compress: "Komprimieren"
     crop: "Zuschneiden"
+    gif_censor: "GIF unkenntlich machen"
     combine_videos: "Videos zusammenführen"
     slideshow: "Diashow"
     app_icon: "App-Symbole"
@@ -85,6 +86,19 @@ crop:
   zero_dimensions: "Der Zuschneidebereich muss größer als null sein"
   invalid_coordinates: "Ungültige Koordinaten für den Zuschneidebereich"
   images_only: "Zuschneiden ist nur für Bilder verfügbar"
+
+gif_censor:
+  gif_only: "Wählen Sie eine animierte GIF-Datei"
+  no_regions: "Zeichnen Sie mindestens einen auszublendenden Bereich"
+  too_many_regions: "Sie können höchstens %{count} Bereiche zeichnen"
+  invalid_mode: "Wählen Sie Unschärfe, Pixel oder einen Balken"
+  invalid_blur_radius: "Der Unschärferadius muss zwischen 1 und 30 liegen"
+  invalid_pixel_size: "Die Pixelgröße muss zwischen 2 und 64 liegen"
+  invalid_solid_color: "Wählen Sie eine gültige Volltonfarbe"
+  invalid_region: "Ein ausgewählter Bereich liegt außerhalb der GIF oder hat ungültige Abmessungen"
+  image_read_failed: "GIF-Abmessungen können nicht gelesen werden: %{error}"
+  dimensions_invalid: "GIF-Abmessungen sind ungültig oder überschreiten das unterstützte Limit"
+  empty_output: "ImageMagick hat ein leeres GIF erzeugt"
 
 download:
   no_urls: "Fügen Sie mindestens einen Videolink ein"

@@ -17,6 +17,7 @@ app:
     convert: "Convertir"
     compress: "Compresser"
     crop: "Recadrer"
+    gif_censor: "Flouter et censurer un GIF"
     combine_videos: "Fusionner les vidéos"
     slideshow: "Diaporama"
     app_icon: "Icônes de l'application"
@@ -85,6 +86,19 @@ crop:
   zero_dimensions: "La zone de recadrage doit avoir des dimensions supérieures à zéro"
   invalid_coordinates: "Les coordonnées de recadrage ne sont pas valides"
   images_only: "Le recadrage est uniquement disponible pour les images"
+
+gif_censor:
+  gif_only: "Choisissez un fichier GIF animé"
+  no_regions: "Dessinez au moins une zone à masquer"
+  too_many_regions: "Vous pouvez dessiner au maximum %{count} zones"
+  invalid_mode: "Choisissez le flou, les pixels ou une barre opaque"
+  invalid_blur_radius: "Le rayon du flou doit être compris entre 1 et 30"
+  invalid_pixel_size: "La taille des pixels doit être comprise entre 2 et 64"
+  invalid_solid_color: "Choisissez une couleur unie valide"
+  invalid_region: "Une zone sélectionnée dépasse du GIF ou ses dimensions sont invalides"
+  image_read_failed: "Impossible de lire les dimensions du GIF : %{error}"
+  dimensions_invalid: "Les dimensions du GIF sont invalides ou dépassent la limite prise en charge"
+  empty_output: "ImageMagick a produit un GIF vide"
 
 download:
   no_urls: "Collez au moins un lien vidéo"

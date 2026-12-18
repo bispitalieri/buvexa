@@ -35,6 +35,7 @@ Il controllo qualità offre cinque valori da 30 a 70. La compressione può ricod
 ## Strumenti per immagini
 
 - **Ritaglia:** accetta i formati immagine riconosciuti e salva il ritaglio selezionato come nuova immagine.
+- **Sfoca e censura una GIF:** accetta GIF animate; disegna e rimuove più aree, regola raggio di sfocatura o dimensione dei pixel e sceglie il colore della barra piena. L'anteprima si può mettere in pausa o riavviare e mostra fotogrammi totali, fotogramma corrente, durata e dimensione del file.
 - **Rimuovi sfondo:** accetta JPG, JPEG, PNG e WebP; salva un PNG trasparente. Il modello BiRefNet Lite 512 viene scaricato al primo utilizzo ed eseguito localmente sulla CPU. L’immagine non viene caricata online.
 - **Vettorializza:** accetta PNG, JPG/JPEG, GIF, BMP, TIFF/TIF e WebP; crea un SVG con tracciati. Gli stili disponibili sono logo, foto e bianco e nero.
 - **Crea icone app:** accetta SVG, PNG, JPG/JPEG e WebP. Le immagini raster devono essere quadrate e avere almeno 512 × 512 pixel. Genera risorse per Windows, macOS, iOS, Android e progetti web.

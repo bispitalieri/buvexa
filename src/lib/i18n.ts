@@ -75,6 +75,7 @@ declare module 'i18next' {
       convert: typeof import('../locales/en/convert.json');
       crop: typeof import('../locales/en/crop.json');
       'download-video': typeof import('../locales/en/download-video.json');
+      'gif-censor': typeof import('../locales/en/gif-censor.json');
       'images-to-pdf': typeof import('../locales/en/images-to-pdf.json');
       'merge-audio': typeof import('../locales/en/merge-audio.json');
       notification: typeof import('../locales/en/notification.json');
