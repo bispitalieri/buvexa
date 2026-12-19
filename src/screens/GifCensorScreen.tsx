@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState, type PointerEvent} from 'react';
+import {useCallback, useEffect, useId, useRef, useState, type PointerEvent} from 'react';
 import {readFile} from '@tauri-apps/plugin-fs';
 import {faArrowRotateLeft, faEyeSlash, faTrash, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
@@ -55,38 +55,75 @@ function outputForCensor(path: string) {
 }
 
 type PixelatedPreviewProps = {
-  image: HTMLImageElement | null;
+  src: string;
+  imageWidth: number;
+  imageHeight: number;
   rect: GifCensorRect;
   pixelSize: number;
-  currentFrame: number;
 };
 
-function PixelatedPreview({image, rect, pixelSize, currentFrame}: Readonly<PixelatedPreviewProps>) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+function PixelatedPreview({src, imageWidth, imageHeight, rect, pixelSize}: Readonly<PixelatedPreviewProps>) {
+  const filterId = `gif-pixelate-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  if (rect.width <= 0 || rect.height <= 0) return null;
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !image || image.naturalWidth === 0 || image.naturalHeight === 0) return;
+  const cell = Math.max(2, Math.round(pixelSize));
+  const sample = cell % 2 === 0 ? 2 : 1;
+  const radius = (cell - sample) / 2;
+  const offsetX = Math.min(radius, Math.max(0, rect.width - sample));
+  const offsetY = Math.min(radius, Math.max(0, rect.height - sample));
 
-    const pixelWidth = Math.max(1, Math.ceil(rect.width / pixelSize));
-    const pixelHeight = Math.max(1, Math.ceil(rect.height / pixelSize));
-    const pixelCanvas = document.createElement('canvas');
-    pixelCanvas.width = pixelWidth;
-    pixelCanvas.height = pixelHeight;
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-
-    const pixelContext = pixelCanvas.getContext('2d');
-    const context = canvas.getContext('2d');
-    if (!pixelContext || !context) return;
-
-    pixelContext.imageSmoothingEnabled = false;
-    pixelContext.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, pixelWidth, pixelHeight);
-    context.imageSmoothingEnabled = false;
-    context.drawImage(pixelCanvas, 0, 0, pixelWidth, pixelHeight, 0, 0, rect.width, rect.height);
-  }, [currentFrame, image, pixelSize, rect]);
-
-  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full"/>;
+  return (
+    <svg
+      viewBox={`${rect.x} ${rect.y} ${rect.width} ${rect.height}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    >
+      <defs>
+        <filter
+          id={filterId}
+          filterUnits="userSpaceOnUse"
+          primitiveUnits="userSpaceOnUse"
+          x={rect.x}
+          y={rect.y}
+          width={rect.width}
+          height={rect.height}
+          colorInterpolationFilters="sRGB"
+        >
+          <feFlood
+            x={rect.x + offsetX}
+            y={rect.y + offsetY}
+            width={sample}
+            height={sample}
+            floodColor="#ffffff"
+            result="sample"
+          />
+          <feComposite
+            in="sample"
+            in2="sample"
+            operator="over"
+            x={rect.x}
+            y={rect.y}
+            width={cell}
+            height={cell}
+            result="cell"
+          />
+          <feTile in="cell" result="cells"/>
+          <feComposite in="SourceGraphic" in2="cells" operator="in" result="samples"/>
+          <feMorphology in="samples" operator="dilate" radius={radius} result="pixels"/>
+        </filter>
+      </defs>
+      <image
+        href={src}
+        x={0}
+        y={0}
+        width={imageWidth}
+        height={imageHeight}
+        preserveAspectRatio="none"
+        filter={`url(#${filterId})`}
+      />
+    </svg>
+  );
 }
 
 export function GifCensorScreen() {
@@ -499,10 +536,11 @@ export function GifCensorScreen() {
                   }}
                 >
                   {mode === 'pixel' && <PixelatedPreview
-                    image={imageRef.current}
+                    src={pausedPreview ?? gif.url}
+                    imageWidth={gif.width}
+                    imageHeight={gif.height}
                     rect={rect}
                     pixelSize={pixelSize}
-                    currentFrame={currentFrame}
                   />}
                 </div>
                 {index < rectangles.length && <button
