@@ -98,7 +98,7 @@ pub(crate) async fn enqueue_gif_censor(
         error: None,
       },
     );
-    let result = run_gif_censor_image_magick(&app, &input, &output, &request).await;
+    let result = run_gif_censor_image_magick(&app, &input, &output, &request, &task_id).await;
     let update = match result {
       Ok(()) => JobUpdate {
         id: task_id,

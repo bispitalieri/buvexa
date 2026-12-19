@@ -567,16 +567,8 @@ export function GifCensorScreen() {
               <span>{status === 'running' ? `${t('running')} · ${progress}%` : t('apply')}</span>
             </button>
           </div>
+          {status === 'completed' && outputPath && <p className="mt-0 break-all rounded-lg border border-emerald-900/50 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-300 w-full">{t('saved')}: {outputPath}</p>}
         </StickyActionBar>
-
-        {status === 'running' && <div className="mt-3 flex items-center gap-3" role="status" aria-live="polite">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-800">
-            <div className="h-full rounded-full bg-violet-500 transition-all" style={{width: `${progress}%`}}/>
-          </div>
-          <span className="w-28 text-right text-xs text-zinc-400">{t('running')} · {progress}%</span>
-        </div>}
-
-        {status === 'completed' && outputPath && <p className="mt-3 break-all rounded-lg border border-emerald-900/50 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-300">{t('saved')}: {outputPath}</p>}
       </section> : <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 sm:p-5">
         <div className="flex min-h-56 items-center justify-center rounded-xl border border-dashed border-zinc-800 text-sm text-zinc-500 whitespace-pre-line">
           {t('drawHint')}

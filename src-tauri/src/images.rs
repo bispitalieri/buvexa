@@ -1,10 +1,11 @@
 use crate::{
-  models::{CropRequest, GifCensorRequest},
+  constants::CONVERSION_PROGRESS_EVENT,
+  models::{CropRequest, GifCensorRequest, JobUpdate},
   tools::{append_stderr_tail, tool_command},
 };
 use std::{
   fs::OpenOptions,
-  io::{Read, Write},
+  io::{BufReader, Read, Seek, SeekFrom, Write},
   path::Path,
 };
 use tauri_plugin_shell::process::CommandEvent;
@@ -16,102 +17,153 @@ pub(crate) async fn run_gif_censor_image_magick(
   input: &Path,
   output: &Path,
   request: &GifCensorRequest,
+  job_id: &str,
 ) -> Result<(), String> {
   let parent = output
     .parent()
     .ok_or_else(|| crate::t!("paths.invalid_output"))?;
   let temporary = parent.join(format!(".buvexa-{}.gif", Uuid::new_v4()));
-  let args = gif_censor_args(input, &temporary, request);
-  let result = async {
-    if !try_run_magick(app, args).await? {
-      return Err(crate::t!("images.no_converter"));
-    }
-    let metadata = std::fs::metadata(&temporary)
-      .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
-    if !metadata.is_file() || metadata.len() == 0 {
-      return Err(crate::t!(
-        "images.convert_failed",
-        diagnostics = crate::t!("gif_censor.empty_output")
-      ));
-    }
-    let mut output_created = false;
-    let copy_result = (|| {
-      let mut source = std::fs::File::open(&temporary)
-        .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
-      let mut destination = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(output)
-        .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
-      output_created = true;
-      std::io::copy(&mut source, &mut destination)
-        .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
-      destination
-        .sync_all()
-        .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))
-    })();
-    if copy_result.is_err() && output_created {
-      let _ = std::fs::remove_file(output);
-    }
-    copy_result
-  }
-  .await;
+  let input_path = input.to_path_buf();
+  let temporary_path = temporary.clone();
+  let request = request.clone();
+  let app = app.clone();
+  let job_id = job_id.to_owned();
+  let result = tauri::async_runtime::spawn_blocking(move || {
+      censor_gif_frames(&input_path, &temporary_path, &request, |progress| {
+        crate::models::emit_job_update(
+          &app,
+          CONVERSION_PROGRESS_EVENT,
+          JobUpdate {
+            id: job_id.clone(), status: "running".into(), progress,
+            output_path: None, error: None,
+          },
+        );
+      })
+    }).await.map_err(|error| error.to_string())?;
+  let result = result.and_then(|()| copy_gif_output(&temporary, output));
   let _ = std::fs::remove_file(temporary);
   result
 }
 
-fn gif_censor_args(input: &Path, output: &Path, request: &GifCensorRequest) -> Vec<String> {
-  let mut args = vec![
-    input.to_string_lossy().into_owned(),
-    "-coalesce".into(),
-    "+repage".into(),
-  ];
-  for rect in &request.rectangles {
-    let geometry = format!("{}x{}+{}+{}", rect.width, rect.height, rect.x, rect.y);
-    match request.mode.as_str() {
-      "blur" => args.extend([
-        "-region".into(),
-        geometry,
-        "-blur".into(),
-        format!("0x{}", request.blur_radius),
-        "+region".into(),
-      ]),
-      "pixel" => {
-        let pixel_size = u32::from(request.pixel_size);
-        let pixel_width = rect.width.div_ceil(pixel_size);
-        let pixel_height = rect.height.div_ceil(pixel_size);
-        args.extend([
-          "-region".into(),
-          geometry,
-          "-scale".into(),
-          format!("{pixel_width}x{pixel_height}!"),
-          "-scale".into(),
-          format!("{}x{}!", rect.width, rect.height),
-          "+region".into(),
-        ]);
+fn copy_gif_output(temporary: &Path, output: &Path) -> Result<(), String> {
+  let mut output_created = false;
+  let result = (|| {
+    let mut source = std::fs::File::open(temporary)
+      .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
+    let mut destination = OpenOptions::new().write(true).create_new(true).open(output)
+      .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
+    output_created = true;
+    std::io::copy(&mut source, &mut destination)
+      .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
+    destination.sync_all()
+      .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))
+  })();
+  if result.is_err() && output_created { let _ = std::fs::remove_file(output); }
+  result
+}
+
+pub fn gif_frame_count(path: &Path) -> Result<u32, String> {
+  let mut reader = BufReader::new(std::fs::File::open(path)
+    .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?);
+  let mut header = [0u8; 13];
+  reader.read_exact(&mut header)
+    .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
+  if &header[..6] != b"GIF87a" && &header[..6] != b"GIF89a" {
+    return Err(crate::t!("images.convert_failed", diagnostics = "Input is not a GIF"));
+  }
+  if header[10] & 0x80 != 0 {
+    reader.seek(SeekFrom::Current(3 * (1i64 << (u32::from(header[10] & 7) + 1))))
+      .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
+  }
+  let mut frames = 0u32;
+  loop {
+    let mut marker = [0u8; 1];
+    reader.read_exact(&mut marker)
+      .map_err(|error| crate::t!("images.convert_failed", diagnostics = error.to_string()))?;
+    match marker[0] {
+      0x3b => break,
+      0x21 => { let mut label = [0u8; 1]; reader.read_exact(&mut label).map_err(|e| e.to_string())?; skip_gif_sub_blocks(&mut reader)?; }
+      0x2c => {
+        let mut descriptor = [0u8; 9]; reader.read_exact(&mut descriptor).map_err(|e| e.to_string())?;
+        if descriptor[8] & 0x80 != 0 {
+          reader.seek(SeekFrom::Current(3 * (1i64 << (u32::from(descriptor[8] & 7) + 1))))
+            .map_err(|error| error.to_string())?;
+        }
+        let mut code_size = [0u8; 1]; reader.read_exact(&mut code_size).map_err(|e| e.to_string())?;
+        skip_gif_sub_blocks(&mut reader)?;
+        frames = frames.saturating_add(1);
       }
-      "solid" => {
-        let right = rect.x + rect.width - 1;
-        let bottom = rect.y + rect.height - 1;
-        args.extend([
-          "-fill".into(),
-          request.solid_color.clone(),
-          "-stroke".into(),
-          "none".into(),
-          "-draw".into(),
-          format!("rectangle {},{} {},{}", rect.x, rect.y, right, bottom),
-        ]);
-      }
-      _ => {}
+      _ => return Err(crate::t!("images.convert_failed", diagnostics = "Invalid GIF block")),
     }
   }
-  args.push(output.to_string_lossy().into_owned());
-  args
+  if frames == 0 { return Err(crate::t!("images.convert_failed", diagnostics = "GIF has no frames")); }
+  Ok(frames)
+}
+
+fn skip_gif_sub_blocks(reader: &mut impl Read) -> Result<(), String> {
+  loop {
+    let mut length = [0u8; 1]; reader.read_exact(&mut length).map_err(|e| e.to_string())?;
+    if length[0] == 0 { return Ok(()); }
+    std::io::copy(&mut reader.take(u64::from(length[0])), &mut std::io::sink()).map_err(|e| e.to_string())?;
+  }
+}
+
+fn censor_gif_frames<F>(input: &Path, output: &Path, request: &GifCensorRequest, mut progress: F) -> Result<(), String>
+where F: FnMut(u8) {
+  use image::{AnimationDecoder, codecs::gif::{GifDecoder, GifEncoder}};
+  let decoder = GifDecoder::new(BufReader::new(std::fs::File::open(input).map_err(|e| e.to_string())?))
+    .map_err(|e| e.to_string())?;
+  let total = u64::from(gif_frame_count(input)?).max(1);
+  let file = std::fs::File::create(output).map_err(|e| e.to_string())?;
+  let mut encoder = GifEncoder::new_with_speed(file, 10);
+  encoder.set_repeat(image::codecs::gif::Repeat::Infinite).map_err(|e| e.to_string())?;
+  for (index, frame) in decoder.into_frames().enumerate() {
+    let mut frame = frame.map_err(|e| e.to_string())?;
+    let buffer = frame.buffer_mut();
+    for rect in &request.rectangles {
+      let right = rect.x.saturating_add(rect.width).min(buffer.width());
+      let bottom = rect.y.saturating_add(rect.height).min(buffer.height());
+      match request.mode.as_str() {
+        "pixel" => {
+          let step = u32::from(request.pixel_size).max(1);
+          let mut y = rect.y;
+          while y < bottom {
+            let mut x = rect.x;
+            while x < right {
+              let sample = *buffer.get_pixel(x, y);
+              for py in y..(y + step).min(bottom) {
+                for px in x..(x + step).min(right) { buffer.put_pixel(px, py, sample); }
+              }
+              x += step;
+            }
+            y += step;
+          }
+        }
+        "solid" => {
+          let color = request.solid_color.trim_start_matches('#');
+          let red = u8::from_str_radix(&color[0..2], 16).map_err(|e| e.to_string())?;
+          let green = u8::from_str_radix(&color[2..4], 16).map_err(|e| e.to_string())?;
+          let blue = u8::from_str_radix(&color[4..6], 16).map_err(|e| e.to_string())?;
+          for y in rect.y..bottom { for x in rect.x..right { buffer.put_pixel(x, y, image::Rgba([red, green, blue, 255])); } }
+        }
+        "blur" => {
+          let patch = image::imageops::crop_imm(buffer, rect.x, rect.y, right - rect.x, bottom - rect.y).to_image();
+          let blurred = image::imageops::blur(&patch, f32::from(request.blur_radius));
+          image::imageops::replace(buffer, &blurred, i64::from(rect.x), i64::from(rect.y));
+        }
+        _ => return Err("Unsupported GIF censor mode".into()),
+      }
+    }
+    progress((((index as u64 + 1) * 99) / total).clamp(1, 99) as u8);
+    encoder.encode_frame(frame).map_err(|e| e.to_string())?;
+  }
+  Ok(())
 }
 
 pub(crate) fn save_background_png(output: &Path, bytes: &[u8]) -> Result<(), String> {
   let png_signature = b"\x89PNG\r\n\x1a\n";
-  if bytes.get(..8) != Some(png_signature) || bytes.get(12..16) != Some(b"IHDR") || bytes.len() < 24 {
+  if bytes.get(..8) != Some(png_signature) || bytes.get(12..16) != Some(b"IHDR") || bytes.len() < 24
+  {
     return Err(crate::t!("images.invalid_png"));
   }
   let width = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
@@ -126,13 +178,23 @@ pub(crate) fn save_background_png(output: &Path, bytes: &[u8]) -> Result<(), Str
   }
   let temporary = output.with_file_name(format!(".buvexa-{}.tmp", uuid::Uuid::new_v4()));
   let result = (|| {
-    let mut file = OpenOptions::new().write(true).create_new(true).open(&temporary)
+    let mut file = OpenOptions::new()
+      .write(true)
+      .create_new(true)
+      .open(&temporary)
       .map_err(|error| crate::t!("images.png_temp_create_failed", error = error.to_string()))?;
-    file.write_all(bytes).map_err(|error| crate::t!("images.png_write_failed", error = error.to_string()))?;
-    file.sync_all().map_err(|error| crate::t!("images.png_sync_failed", error = error.to_string()))?;
-    std::fs::rename(&temporary, output).map_err(|error| crate::t!("images.png_save_failed", error = error.to_string()))
+    file
+      .write_all(bytes)
+      .map_err(|error| crate::t!("images.png_write_failed", error = error.to_string()))?;
+    file
+      .sync_all()
+      .map_err(|error| crate::t!("images.png_sync_failed", error = error.to_string()))?;
+    std::fs::rename(&temporary, output)
+      .map_err(|error| crate::t!("images.png_save_failed", error = error.to_string()))
   })();
-  if result.is_err() { let _ = std::fs::remove_file(&temporary); }
+  if result.is_err() {
+    let _ = std::fs::remove_file(&temporary);
+  }
   result
 }
 
@@ -161,18 +223,107 @@ pub(crate) async fn run_crop_image_magick(
 }
 
 async fn try_run_magick(app: &tauri::AppHandle, args: Vec<String>) -> Result<bool, String> {
+  try_run_magick_with_progress(app, args, 1, |_| {}).await
+}
+
+const MAX_MONITOR_LINE_BYTES: usize = 1024;
+
+fn parse_magick_progress(line: &[u8], total_frames: u32) -> Option<u8> {
+  let line = String::from_utf8_lossy(line);
+  if total_frames == 0 || line.starts_with("Load/") || line.starts_with("Save/") {
+    return None;
+  }
+  let (completed, total) = line.split_once(" of ")?;
+  let completed = completed
+    .rsplit(|character: char| !character.is_ascii_digit())
+    .find(|part| !part.is_empty())?
+    .parse::<u32>()
+    .ok()?;
+  let total = total
+    .chars()
+    .take_while(char::is_ascii_digit)
+    .collect::<String>()
+    .parse::<u32>()
+    .ok()?;
+  if total <= 1 || completed == 0 || completed > total {
+    return None;
+  }
+  if total < total_frames { return None; }
+  let scaled = u64::from(completed) * u64::from(total_frames);
+  let completed_frames = scaled.div_ceil(u64::from(total)).min(u64::from(total_frames));
+  Some((completed_frames * 100 / u64::from(total_frames)).clamp(1, 99) as u8)
+}
+
+fn consume_magick_progress<F>(
+  pending: &mut Vec<u8>,
+  bytes: &[u8],
+  total_frames: u32,
+  on_progress: &mut F,
+)
+where
+  F: FnMut(u8),
+{
+  pending.extend_from_slice(bytes);
+  while let Some(end) = pending
+    .iter()
+    .position(|byte| matches!(byte, b'\r' | b'\n'))
+  {
+    let line = pending.drain(..end).collect::<Vec<_>>();
+    pending.drain(..1);
+    if let Some(progress) = parse_magick_progress(&line, total_frames) {
+      on_progress(progress);
+    }
+  }
+  if pending.len() > MAX_MONITOR_LINE_BYTES {
+    pending.clear();
+  }
+}
+
+async fn try_run_magick_with_progress<F>(
+  app: &tauri::AppHandle,
+  args: Vec<String>,
+  total_frames: u32,
+  mut on_progress: F,
+) -> Result<bool, String>
+where
+  F: FnMut(u8),
+{
   let mut diagnostics = Vec::new();
   match tool_command(app, "magick").args(args).spawn() {
     Ok((mut rx, _child)) => {
       let mut exit_code = None;
       let mut stderr_tail = Vec::new();
+      let mut stdout_progress_pending = Vec::new();
+      let mut stderr_progress_pending = Vec::new();
       while let Some(event) = rx.recv().await {
         match event {
-          CommandEvent::Stderr(bytes) => append_stderr_tail(&mut stderr_tail, &bytes),
+          CommandEvent::Stdout(bytes) => {
+            consume_magick_progress(
+              &mut stdout_progress_pending,
+              &bytes,
+              total_frames,
+              &mut on_progress,
+            )
+          }
+          CommandEvent::Stderr(bytes) => {
+            append_stderr_tail(&mut stderr_tail, &bytes);
+            consume_magick_progress(
+              &mut stderr_progress_pending,
+              &bytes,
+              total_frames,
+              &mut on_progress,
+            );
+          }
           CommandEvent::Terminated(payload) => exit_code = payload.code,
           CommandEvent::Error(error) => diagnostics.push(format!("magick: {error}")),
           _ => {}
         }
+      }
+      if let Some(progress) = parse_magick_progress(&stdout_progress_pending, total_frames) {
+        on_progress(progress);
+      }
+      if let Some(progress) = parse_magick_progress(&stderr_progress_pending, total_frames) {
+        on_progress(progress);
       }
       if exit_code == Some(0) {
         return Ok(true);
@@ -191,7 +342,10 @@ async fn try_run_magick(app: &tauri::AppHandle, args: Vec<String>) -> Result<boo
   if diagnostics.is_empty() {
     Ok(false)
   } else {
-    Err(crate::t!("images.convert_failed", diagnostics = diagnostics.join("; \n")))
+    Err(crate::t!(
+      "images.convert_failed",
+      diagnostics = diagnostics.join("; \n")
+    ))
   }
 }
 
@@ -314,8 +468,8 @@ fn temporary_image_path(output: &Path, extension: &str) -> Result<std::path::Pat
 }
 
 fn rasterize_svg_for_ico(input: &Path, output: &Path) -> Result<(), String> {
-  let file = std::fs::File::open(input)
-    .map_err(|error| image_conversion_error(error.to_string()))?;
+  let file =
+    std::fs::File::open(input).map_err(|error| image_conversion_error(error.to_string()))?;
   if file
     .metadata()
     .map_err(|error| image_conversion_error(error.to_string()))?
@@ -417,67 +571,34 @@ fn svg_input_too_large_error() -> String {
 #[cfg(test)]
 mod tests {
   use super::{
-    gif_censor_args, image_magick_conversion_args, rasterize_svg_for_ico, write_ico_from_png,
+    censor_gif_frames, image_magick_conversion_args,
+    rasterize_svg_for_ico, write_ico_from_png,
   };
-  use std::{fs, path::Path};
+  use std::fs;
   use tempfile::TempDir;
 
   #[test]
-  fn gif_censor_args_apply_every_region_and_keep_animation_coalesced() {
-    let request = crate::models::GifCensorRequest {
-      input_path: "input.gif".into(),
-      output_path: "output.gif".into(),
-      mode: "blur".into(),
-      blur_radius: 17,
-      pixel_size: 12,
-      solid_color: "#000000".into(),
-      rectangles: vec![
-        crate::models::GifCensorRect { x: 2, y: 3, width: 20, height: 10 },
-        crate::models::GifCensorRect { x: 40, y: 50, width: 8, height: 9 },
-      ],
-      auto_rename_outputs: true,
-    };
-
-    let args = gif_censor_args(
-      Path::new(&request.input_path),
-      Path::new(&request.output_path),
-      &request,
-    );
-
-    assert_eq!(&args[..3], ["input.gif", "-coalesce", "+repage"]);
-    assert!(args.windows(2).any(|pair| pair == ["-region", "20x10+2+3"]));
-    assert!(args.windows(2).any(|pair| pair == ["-region", "8x9+40+50"]));
-    assert_eq!(args.iter().filter(|arg| *arg == "-blur").count(), 2);
-    assert!(args.windows(2).any(|pair| pair == ["-blur", "0x17"]));
-    assert_eq!(args.last().map(String::as_str), Some("output.gif"));
-  }
-
-  #[test]
-  fn gif_censor_args_encode_pixel_and_solid_regions() {
-    let mut request = crate::models::GifCensorRequest {
-      input_path: "input.gif".into(),
-      output_path: "output.gif".into(),
-      mode: "pixel".into(),
-      blur_radius: 12,
-      pixel_size: 6,
-      solid_color: "#000000".into(),
-      rectangles: vec![crate::models::GifCensorRect {
-        x: 1,
-        y: 2,
-        width: 25,
-        height: 13,
-      }],
-      auto_rename_outputs: true,
-    };
-    let args = gif_censor_args(Path::new("input.gif"), Path::new("output.gif"), &request);
-    assert!(args.windows(2).any(|pair| pair == ["-scale", "5x3!"]));
-    assert!(args.windows(2).any(|pair| pair == ["-scale", "25x13!"]));
-
-    request.mode = "solid".into();
-    request.solid_color = "#E52B50".into();
-    let args = gif_censor_args(Path::new("input.gif"), Path::new("output.gif"), &request);
-    assert!(args.windows(2).any(|pair| pair == ["-draw", "rectangle 1,2 25,14"]));
-    assert!(args.windows(2).any(|pair| pair == ["-fill", "#E52B50"]));
+  fn pixel_censor_preserves_gif_canvas_and_all_frames() {
+    use image::{AnimationDecoder, Delay, Frame, ImageBuffer, Rgba, codecs::gif::{GifDecoder, GifEncoder}};
+    use std::io::BufReader;
+    let directory = TempDir::new().unwrap();
+    let input = directory.path().join("source.gif");
+    let output = directory.path().join("pixel.gif");
+    let frames = (0..3).map(|frame_index| {
+      let buffer = ImageBuffer::from_fn(8, 8, |x, y| Rgba([((x * 20) as u8), ((y * 20) as u8), frame_index * 60, 255]));
+      Frame::from_parts(buffer, 0, 0, Delay::from_numer_denom_ms(100, 1))
+    }).collect::<Vec<_>>();
+    GifEncoder::new(std::fs::File::create(&input).unwrap()).encode_frames(frames).unwrap();
+    let request = crate::models::GifCensorRequest { input_path: input.to_string_lossy().into_owned(), output_path: output.to_string_lossy().into_owned(), mode: "pixel".into(), blur_radius: 12, pixel_size: 2, solid_color: "#000000".into(), rectangles: vec![crate::models::GifCensorRect { x: 2, y: 2, width: 4, height: 4 }], auto_rename_outputs: true };
+    censor_gif_frames(&input, &output, &request, |_| {}).unwrap();
+    let decoded = GifDecoder::new(BufReader::new(std::fs::File::open(output).unwrap())).unwrap()
+      .into_frames().collect_frames().unwrap();
+    assert_eq!(decoded.len(), 3);
+    for frame in decoded {
+      assert_eq!(frame.buffer().dimensions(), (8, 8));
+      assert_eq!(frame.buffer().get_pixel(2, 2), frame.buffer().get_pixel(3, 3));
+      assert_eq!(frame.buffer().get_pixel(0, 0), &Rgba([0, 0, frame.buffer().get_pixel(0, 0)[2], 255]));
+    }
   }
 
   #[test]
@@ -501,12 +622,11 @@ mod tests {
   fn svg_conversion_sets_raster_options_before_reading_svg() {
     let args = image_magick_conversion_args("icon.svg", "icon.png", "png", 80, false);
 
-    let prefix = args
-      .iter()
-      .take(5)
-      .map(String::as_str)
-      .collect::<Vec<_>>();
-    assert_eq!(prefix, ["-background", "none", "-density", "96", "icon.svg"]);
+    let prefix = args.iter().take(5).map(String::as_str).collect::<Vec<_>>();
+    assert_eq!(
+      prefix,
+      ["-background", "none", "-density", "96", "icon.svg"]
+    );
     assert_eq!(args.last().map(String::as_str), Some("icon.png"));
   }
 

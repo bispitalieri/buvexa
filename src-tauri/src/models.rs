@@ -55,7 +55,7 @@ pub struct CropRequest {
   pub auto_rename_outputs: bool,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GifCensorRect {
   pub x: u32,
@@ -64,7 +64,7 @@ pub struct GifCensorRect {
   pub height: u32,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GifCensorRequest {
   pub input_path: String,
