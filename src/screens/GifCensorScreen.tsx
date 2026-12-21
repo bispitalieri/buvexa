@@ -549,9 +549,9 @@ export function GifCensorScreen() {
                   onPointerDown={(event) => event.stopPropagation()}
                   onPointerUp={(event) => event.stopPropagation()}
                   onClick={() => removeRectangle(index)}
-                  className="pointer-events-auto absolute -top-2 -right-2 grid h-4 w-4 place-items-center rounded-full border border-zinc-950 bg-red-600 text-white shadow hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="pointer-events-auto absolute -top-1 -right-1 grid h-2.5 w-2.5 place-items-center rounded-full border border-zinc-950 bg-red-600 text-white shadow hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
                 >
-                  <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="h-2! w-2!"/>
+                  <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="h-1.5! w-1.5!"/>
                 </button>}
               </div>
             ))}
