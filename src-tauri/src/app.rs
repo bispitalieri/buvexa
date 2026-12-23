@@ -76,18 +76,18 @@ fn build_native_menu<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Res
   // --- App menu (macOS: About, Services, Hide, Quit) ---
   #[cfg(target_os = "macos")]
   let app_menu = SubmenuBuilder::new(app, "Buvexa")
-      .about(Some(tauri::menu::AboutMetadata {
-          ..Default::default()
-      }))
-      .separator()
-      .services()
-      .separator()
-      .hide()
-      .hide_others()
-      .show_all()
-      .separator()
-      .quit()
-      .build()?;
+    .about(Some(tauri::menu::AboutMetadata {
+      ..Default::default()
+    }))
+    .separator()
+    .services()
+    .separator()
+    .hide()
+    .hide_others()
+    .show_all()
+    .separator()
+    .quit()
+    .build()?;
 
   // --- File menu with separate categories ---
   let mut file_menu = SubmenuBuilder::new(app, &file_label);
