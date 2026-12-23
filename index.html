@@ -58,7 +58,9 @@
         </div>
       </div>
       <div class="hero-image">
-        <img src="assets/screenshot-1.png" alt="Buvexa conversion workspace" loading="lazy">
+        <a href="assets/ScreenShot_1.png" class="lightbox-trigger" aria-label="Open larger preview of the Buvexa Convert workspace">
+          <img src="assets/ScreenShot_1.png" width="1200" height="860" alt="Buvexa Convert workspace with the local media toolbox and file drop zone">
+        </a>
       </div>
     </div>
   </header>
@@ -148,6 +150,7 @@
           <h3>🖼️ Image Tools</h3>
           <ul>
             <li><strong>Crop</strong> — select and save a region</li>
+            <li><strong>Blur &amp; Censor GIF</strong> — hide regions across every frame</li>
             <li><strong>Remove Background</strong> — AI-powered, runs locally (BiRefNet)</li>
             <li><strong>Vectorize</strong> — trace raster to SVG (logo, photo, B&amp;W)</li>
             <li><strong>Create App Icons</strong> — generate for Windows, macOS, iOS, Android, Web</li>
@@ -180,14 +183,37 @@
   <section class="screenshots">
     <div class="container">
       <h2 class="section-title">See it in action</h2>
+      <p class="section-subtitle">A closer look at the tools you'll use every day — all running locally on your desktop.</p>
       <div class="screenshot-grid">
         <div class="screenshot-item">
-          <img src="assets/screenshot-1.png" alt="Buvexa conversion workspace with local file queue" loading="lazy">
-          <p>Convert media in the local desktop workspace</p>
+          <a href="assets/ScreenShot_1.png" class="lightbox-trigger">
+            <img src="assets/ScreenShot_1.png" width="1200" height="860" alt="Buvexa Convert workspace with the local media toolbox sidebar and file drop zone" loading="lazy">
+          </a>
+          <p>Convert, compress, and manage media from one local workspace</p>
         </div>
         <div class="screenshot-item">
-          <img src="assets/screenshot-4.png" alt="Buvexa PDF page organizer with page previews and reorder controls" loading="lazy">
-          <p>Preview, reorder, and organize PDF pages</p>
+          <a href="assets/ScreenShot_2.png" class="lightbox-trigger">
+            <img src="assets/ScreenShot_2.png" width="1200" height="860" alt="Buvexa Create AppIcon packages dialog showing export platforms for Windows, macOS, iOS, Android, and the web" loading="lazy">
+          </a>
+          <p>Generate app icon packages for every major platform</p>
+        </div>
+        <div class="screenshot-item">
+          <a href="assets/ScreenShot_3.png" class="lightbox-trigger">
+            <img src="assets/ScreenShot_3.png" width="1200" height="860" alt="Buvexa Download video screen with a text area for one or more video links" loading="lazy">
+          </a>
+          <p>Download videos from links with bundled yt-dlp</p>
+        </div>
+        <div class="screenshot-item">
+          <a href="assets/ScreenShot_4.png" class="lightbox-trigger">
+            <img src="assets/ScreenShot_4.png" width="1200" height="860" alt="Buvexa Organize PDF pages view with page thumbnails, reorder handles, and a save button" loading="lazy">
+          </a>
+          <p>Preview, reorder, and remove PDF pages before saving a copy</p>
+        </div>
+        <div class="screenshot-item">
+          <a href="assets/ScreenShot_5.png" class="lightbox-trigger">
+            <img src="assets/ScreenShot_5.png" width="1200" height="860" alt="Buvexa Blur and censor a GIF editor with blur radius control and animation preview" loading="lazy">
+          </a>
+          <p>Blur or censor any region across every frame of an animated GIF</p>
         </div>
       </div>
     </div>
@@ -268,6 +294,12 @@
               </tr>
               <tr>
                 <td>Background removal</td>
+                <td>✅</td>
+                <td>❌</td>
+                <td>❌</td>
+              </tr>
+              <tr>
+                <td>Animated GIF region censoring (blur/pixelate/fill)</td>
                 <td>✅</td>
                 <td>❌</td>
                 <td>❌</td>
@@ -400,6 +432,17 @@ npm run tauri:build</code></pre>
     </div>
   </footer>
 
+  <!-- Image preview lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" hidden>
+    <button type="button" class="lightbox-close" aria-label="Close preview">
+      <span aria-hidden="true">&times;</span>
+    </button>
+    <figure class="lightbox-content">
+      <img id="lightbox-image" alt="">
+      <figcaption class="lightbox-caption" id="lightbox-caption"></figcaption>
+    </figure>
+  </div>
+
   <script>
     // Mobile nav toggle
     document.querySelector('.nav-toggle').addEventListener('click', function () {
@@ -420,6 +463,63 @@ npm run tauri:build</code></pre>
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });
+    });
+
+    // Image preview lightbox
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImage = document.getElementById('lightbox-image');
+    const lightboxCaption = document.getElementById('lightbox-caption');
+    const lightboxClose = lightbox.querySelector('.lightbox-close');
+    let lastFocusedElement = null;
+    let lightboxCloseTimer = null;
+
+    function openLightbox(trigger) {
+      clearTimeout(lightboxCloseTimer);
+      const sourceImage = trigger.querySelector('img');
+      const item = trigger.closest('.screenshot-item');
+      const caption = item
+        ? item.querySelector('p').textContent.trim()
+        : sourceImage.alt;
+
+      lastFocusedElement = trigger;
+      lightboxImage.src = trigger.getAttribute('href');
+      lightboxImage.alt = sourceImage.alt;
+      lightboxCaption.textContent = caption;
+      lightbox.hidden = false;
+      document.body.classList.add('lightbox-open');
+      requestAnimationFrame(() => lightbox.classList.add('open'));
+      lightboxClose.focus();
+    }
+
+    function closeLightbox() {
+      if (lightbox.hidden) return;
+      lightbox.classList.remove('open');
+      document.body.classList.remove('lightbox-open');
+      if (lastFocusedElement) lastFocusedElement.focus();
+      lightboxCloseTimer = setTimeout(() => {
+        lightbox.hidden = true;
+        lightboxImage.removeAttribute('src');
+      }, 200);
+    }
+
+    document.querySelectorAll('.lightbox-trigger').forEach(trigger => {
+      trigger.addEventListener('click', function (event) {
+        event.preventDefault();
+        openLightbox(this);
+      });
+    });
+
+    // Clicking outside the image (backdrop or close button) closes the preview
+    lightbox.addEventListener('click', function (event) {
+      if (event.target !== lightboxImage) {
+        closeLightbox();
+      }
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !lightbox.hidden) {
+        closeLightbox();
+      }
     });
   </script>
 </body>
