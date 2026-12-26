@@ -133,6 +133,7 @@ Buvexa è un’app desktop nativa realizzata con Tauri 2, Rust, React e TypeScri
 | Elaborazione locale | ✅ | ❌ | ✅ |
 | Immagini + Video + Audio + PDF | ✅ | ✅ | ❌ |
 | Rimozione sfondo | ✅ | ❌ | ❌ |
+| Censura aree GIF animate (sfocatura/pixelizzazione/riempimento) | ✅ | ❌ | ❌ |
 | Nessun account richiesto | ✅ | ❌ | ✅ |
 | Open source (AGPL) | ✅ | ❌ | ✅ |
 | Desktop cross-platform | ✅ | Solo web | ✅ |
