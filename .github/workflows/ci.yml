@@ -3,7 +3,13 @@ name: CI (main and pull requests)
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - '.github/docs/**'
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - '.github/docs/**'
 
 concurrency:
   group: buvexa-ci-${{ github.ref }}
